@@ -55,6 +55,10 @@
           soundBtn()),
         h('p', { class: 'tagline' }, 'ألعاب العائلة كلها في جوال واحد. تدور على الكل، وكل واحد على قد عمره.')),
       fam,
+      h('a', { class: 'online-banner', href: '#/online', 'data-group': 'ai' },
+        h('span', { class: 'ob-icon', 'aria-hidden': 'true' }, '🌐'),
+        h('span', { class: 'ob-text' }, h('b', {}, 'العب أونلاين من أكثر من جهاز'), h('small', {}, 'كل واحد بجواله: برّا السالفة، الألغاز، أونو، جاكارو، سباق الحساب، إكس-أو')),
+        h('span', { class: 'ob-go', 'aria-hidden': 'true' }, '‹')),
       sections,
       h('footer', { class: 'foot' },
         h('div', { class: 'sadu sadu-thin', 'aria-hidden': 'true' }),
@@ -122,6 +126,7 @@
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     const hash = location.hash.replace(/^#/, '') || '/';
     if (hash.startsWith('/play/')) play(hash.slice(6));
+    else if (hash === '/online' || hash.startsWith('/room/')) cleanup = L.onlineRoute(app, hash) || null;
     else if (hash === '/family') family();
     else home();
     window.scrollTo(0, 0);

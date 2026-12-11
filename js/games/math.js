@@ -28,6 +28,8 @@
     return { text: `${a} ${op} ${b}`, ans, opts: L.shuffle([...set]) };
   }
 
+  L.mathMake = make;
+
   L.register({
     id: 'math', group: 'all', icon: '➗',
     title: 'سباق الحساب',

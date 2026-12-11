@@ -1,15 +1,17 @@
-/* لَمّة — يخلي الألعاب تشتغل بدون إنترنت */
-const CACHE = 'lamma-v1';
+/* لَمّة — يخلي الألعاب تشتغل بدون إنترنت (اللعب أونلاين يحتاج اتصال طبعًا) */
+const CACHE = 'lamma-v2';
+const V = '?v=2';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/style.css?v=1', 'css/games.css?v=1',
-  'js/core.js?v=1', 'js/data.js?v=1', 'js/app.js?v=1',
-  'js/games/quiz.js?v=1', 'js/games/outsider.js?v=1', 'js/games/math.js?v=1',
-  'js/games/uno.js?v=1', 'js/games/jakaroo.js?v=1', 'js/games/xo.js?v=1',
-  'js/games/piano.js?v=1', 'js/games/draw.js?v=1', 'js/games/memory.js?v=1',
-  'js/games/balloons.js?v=1', 'js/games/simon.js?v=1', 'js/games/scramble.js?v=1',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'
-];
+  'css/style.css', 'css/games.css', 'css/online.css',
+  'js/core.js', 'js/data.js', 'js/app.js',
+  'js/games/quiz.js', 'js/games/outsider.js', 'js/games/math.js',
+  'js/games/uno.js', 'js/games/jakaroo.js', 'js/games/xo.js',
+  'js/games/piano.js', 'js/games/draw.js', 'js/games/memory.js',
+  'js/games/balloons.js', 'js/games/simon.js', 'js/games/scramble.js',
+  'js/online/room.js', 'js/online/o-outsider.js', 'js/online/o-quiz.js', 'js/online/o-uno.js',
+  'js/online/o-jakaroo.js', 'js/online/o-math.js', 'js/online/o-xo.js'
+].map((f) => (/\.(css|js)$/.test(f) ? f + V : f)).concat(['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png']);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -25,6 +27,17 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== location.origin && !isFont) return;
+
+  /* الصفحة نفسها: من الشبكة أولًا عشان التحديثات توصل فورًا، ومن الكاش إذا ما فيه نت */
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put('index.html', copy));
+      return res;
+    }).catch(() => caches.match('index.html')));
+    return;
+  }
+
   e.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req).then((res) => {
@@ -33,7 +46,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then((c) => c.put(req, copy));
         }
         return res;
-      }).catch(() => hit || caches.match('index.html'));
+      }).catch(() => hit);
       return hit || net;
     })
   );
