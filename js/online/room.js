@@ -66,6 +66,15 @@
     };
   }
 
+  /* هل الخادم شغّال؟ */
+  L.serverUp = function () {
+    const url = L.SERVER.replace(/^ws/, 'http') + '/health';
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = setTimeout(() => ctrl && ctrl.abort(), 6000);
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' })
+      .then((r) => r.ok).catch(() => false).finally(() => clearTimeout(t));
+  };
+
   /* ---------- شاشة «العب أونلاين» ---------- */
   function onlineHome(app) {
     const body = h('div', { class: 'game-body' });
@@ -83,7 +92,10 @@
         location.hash = '#/room/' + c;
       };
       codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+      const notice = h('p', { class: 'net-banner', hidden: true, role: 'status' }, 'اللعب أونلاين غير متاح الحين. الألعاب على جوال واحد شغّالة عادي، وجرّب الأونلاين بعد شوي.');
+      L.serverUp().then((ok) => { notice.hidden = ok; });
       body.replaceChildren(h('div', { class: 'online-home' },
+        notice,
         h('div', { class: 'me-card' }, h('span', { class: 'me-av' }, me.avatar), h('span', { class: 'me-main' }, h('small', {}, 'أنت'), h('b', {}, me.name)),
           h('button', { class: 'chip-btn', type: 'button', onclick: () => whoAmI(body, draw) }, 'تغيير')),
         h('button', { class: 'btn btn-primary btn-block btn-lg', type: 'button', onclick: () => {
