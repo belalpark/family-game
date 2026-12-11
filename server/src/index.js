@@ -19,11 +19,13 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const m = url.pathname.match(/^\/room\/(\d{4,6})$/);
+    const m = url.pathname.match(/^\/(room|family)\/(\d{5,6})$/);
     if (m) {
       const origin = request.headers.get('Origin') || '';
       if (origin && !ALLOWED_ORIGINS.includes(origin)) return json({ error: 'origin not allowed' }, 403);
-      const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1]));
+      /* غرفة لعب: room/12345 — قائمة العائلة المباشرة: family/123456 */
+      const name = m[1] === 'family' ? 'fam:' + m[2] : m[2];
+      const stub = env.ROOMS.get(env.ROOMS.idFromName(name));
       return stub.fetch(request);
     }
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, service: 'lamma-rooms' });
@@ -90,11 +92,13 @@ export class Room {
     const pid = clean(url.searchParams.get('pid'), 40);
     if (!/^[a-z0-9]{6,40}$/i.test(pid)) return json({ error: 'bad pid' }, 400);
     const age = ['small', 'mid', 'big'].includes(url.searchParams.get('age')) ? url.searchParams.get('age') : 'mid';
+    const family = url.pathname.startsWith('/family/');
     const info = {
       pid,
       name: clean(url.searchParams.get('name'), 20) || 'لاعب',
       avatar: clean(url.searchParams.get('avatar'), 12) || '🙂',
       age,
+      status: clean(url.searchParams.get('status'), 40),
       joined: Date.now()
     };
 
@@ -103,7 +107,7 @@ export class Room {
       if (a && a.joined) info.joined = Math.min(info.joined, a.joined);
       try { old.close(4000, 'replaced'); } catch (e) { /* */ }
     }
-    if (this.roster().length >= 12 && !this.ctx.getWebSockets(pid).length) return json({ error: 'room full' }, 403);
+    if (this.roster().length >= (family ? 40 : 12) && !this.ctx.getWebSockets(pid).length) return json({ error: 'room full' }, 403);
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -130,6 +134,11 @@ export class Room {
     const me = ws.deserializeAttachment();
     if (!me) return;
     if (m.t === 'ping') return this.send(ws, { t: 'pong', at: Date.now() });
+    if (m.t === 'info') {
+      me.status = String(m.status || '').replace(/[<>]/g, '').slice(0, 40);
+      ws.serializeAttachment(me);
+      return this.announce();
+    }
     if (m.t === 'to') {
       const msg = { t: 'msg', from: me.pid, d: m.d };
       if (m.to === 'all') this.broadcast(msg);

@@ -1,10 +1,10 @@
 /* لَمّة — يخلي الألعاب تشتغل بدون إنترنت (اللعب أونلاين يحتاج اتصال طبعًا) */
-const CACHE = 'lamma-v3';
-const V = '?v=3';
+const CACHE = 'lamma-v4';
+const V = '?v=4';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest',
   'css/style.css', 'css/games.css', 'css/online.css',
-  'js/core.js', 'js/data.js', 'js/app.js',
+  'js/core.js', 'js/data.js', 'js/live.js', 'js/app.js',
   'js/games/quiz.js', 'js/games/outsider.js', 'js/games/math.js',
   'js/games/uno.js', 'js/games/jakaroo.js', 'js/games/xo.js',
   'js/games/piano.js', 'js/games/draw.js', 'js/games/memory.js',

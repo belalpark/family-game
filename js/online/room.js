@@ -124,7 +124,10 @@
     let net = null, players = [], hostPid = null, myPid = deviceId(), lastView = null, netState = 'connecting';
     let G = { g: null, opts: {}, state: null, seq: 0 };
     const timers = new Set();
+    let invitedSet = new Set();
     const isHost = () => hostPid === myPid;
+    L.live.setStatus('يلعب في غرفة');
+    const unLive = L.live.on(() => { if (main.dataset.k === 'lobby') lobby(); });
 
     head.append(
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'اطلع من الغرفة', onclick: leave }, '→'),
@@ -210,6 +213,12 @@
         players = m.players || []; hostPid = m.host;
         if (isHost()) becomeHost(m.snap);
         else net.send({ t: 'to', to: 'host', d: { k: 'hello' } });
+        if (L.pendingInvite && L.pendingInvite.room === code) {
+          L.live.invite(L.pendingInvite.pids, code);
+          L.toast(`أرسلنا الدعوة لـ ${L.pendingInvite.pids.length === 1 ? 'واحد' : L.pendingInvite.pids.length} من العائلة 📨`, 2500);
+          invitedSet = new Set(L.pendingInvite.pids);
+          L.pendingInvite = null;
+        }
         render();
       } else if (m.t === 'roster') {
         const wasHost = isHost();
@@ -256,6 +265,14 @@
         h('ul', { class: 'room-list' }, players.map((p) => h('li', {}, h('span', { class: 'pick-av' }, p.avatar), h('b', {}, p.name + (p.pid === myPid ? ' (أنت)' : '')),
           h('small', {}, L.AGES[p.age] ? L.AGES[p.age].label : ''), p.pid === hostPid ? h('span', { class: 'host-tag' }, '👑 المضيف') : null)))
       ];
+      const inRoom = new Set(players.map((p) => p.pid));
+      const liveOthers = L.live.others().filter((p) => !inRoom.has(p.pid));
+      if (liveOthers.length) {
+        parts.push(h('h3', { class: 'sub-title' }, 'ادعُ من الأونلاين'));
+        parts.push(h('div', { class: 'lc-list' }, liveOthers.map((p) => h('button', { type: 'button', class: 'lc-p' + (invitedSet.has(p.pid) ? ' sent' : ''), onclick: () => {
+          L.live.invite([p.pid], code); invitedSet.add(p.pid); L.sound.click(); L.toast('أرسلنا الدعوة لـ' + p.name + ' 📨'); lobby();
+        } }, h('span', { class: 'lc-av' }, p.avatar, h('i', { class: 'lc-on' })), h('span', { class: 'lc-name' }, p.name), h('small', {}, invitedSet.has(p.pid) ? 'انرسلت ✓' : 'اضغط للدعوة')))));
+      }
       if (isHost()) {
         parts.push(h('h3', { class: 'sub-title' }, 'اختر اللعبة'));
         parts.push(h('div', { class: 'og-grid' }, L.online.order.map((id) => {
@@ -300,7 +317,7 @@
     }
     render();
 
-    return () => { api.clear(); stopLocal(); net && net.close(); };
+    return () => { api.clear(); stopLocal(); unLive(); L.live.setStatus('متاح'); net && net.close(); };
   }
 
   L.onlineRoute = function (app, hash) {
