@@ -5,7 +5,7 @@
   'use strict';
   const L = window.L, h = L.h;
   const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  L.SERVER = isLocal ? 'ws://127.0.0.1:8787' : 'wss://lamma-rooms.belalpark.workers.dev';
+  L.SERVER = L.store.get('server', null) || (isLocal ? 'ws://127.0.0.1:8787' : 'wss://lamma-rooms.alshahethi-group.workers.dev');
 
   L.online = { games: {}, order: [] };
   L.online.register = (g) => { L.online.games[g.id] = g; L.online.order.push(g.id); };

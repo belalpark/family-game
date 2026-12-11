@@ -1,6 +1,6 @@
 /* لَمّة — يخلي الألعاب تشتغل بدون إنترنت (اللعب أونلاين يحتاج اتصال طبعًا) */
-const CACHE = 'lamma-v4';
-const V = '?v=4';
+const CACHE = 'lamma-v5';
+const V = '?v=5';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest',
   'css/style.css', 'css/games.css', 'css/online.css',
