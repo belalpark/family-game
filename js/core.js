@@ -86,6 +86,50 @@
     return { best: better ? score : old, isNew: better && old != null, first: old == null };
   };
 
+  /* ---------- تنقية البيانات المحفوظة عند كل فتح ---------- */
+  L.sanitize = function () {
+    const raw = (k) => { try { return localStorage.getItem('lamma.' + k); } catch (e) { return null; } };
+    const del = (k) => { try { localStorage.removeItem('lamma.' + k); } catch (e) { /* */ } };
+    const okAvatar = (a) => typeof a === 'string' && a.length > 0 && a.length <= 12;
+    // أفراد العائلة على هذا الجوال
+    let ps = L.store.get('players', []);
+    if (!Array.isArray(ps)) ps = [];
+    const seen = new Set();
+    ps = ps.filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && p.id && typeof p.name === 'string' && p.name.trim() && L.AGES[p.age] && !seen.has(p.id) && seen.add(p.id))
+      .map((p) => ({ id: p.id, name: p.name.trim().slice(0, 14), avatar: okAvatar(p.avatar) ? p.avatar : '🙂', age: p.age, stars: Number.isFinite(p.stars) && p.stars > 0 ? Math.floor(p.stars) : 0 }));
+    if (raw('players') !== null) L.savePlayers(ps);
+    // أنا
+    const me = L.store.get('me', null);
+    if (raw('me') !== null) {
+      if (!(me && typeof me === 'object' && typeof me.name === 'string' && me.name.trim() && L.AGES[me.age])) del('me');
+      else L.store.set('me', { name: me.name.trim().slice(0, 14), avatar: okAvatar(me.avatar) ? me.avatar : '🙂', age: me.age, fid: typeof me.fid === 'string' ? me.fid : null });
+    }
+    // رمز العائلة ومعرّف الجهاز
+    if (raw('family') !== null && !/^\d{6}$/.test(String(L.store.get('family', '')))) del('family');
+    if (raw('pid') !== null && !/^[a-z0-9]{6,40}$/i.test(String(L.store.get('pid', '')))) del('pid');
+    if (raw('muted') !== null && typeof L.store.get('muted', false) !== 'boolean') del('muted');
+    if (raw('server') !== null && !/^wss?:\/\/[\w.:-]+$/.test(String(L.store.get('server', '')))) del('server');
+    const lr = L.store.get('lastRoom', null);
+    if (raw('lastRoom') !== null && !(lr && /^\d{5}$/.test(lr.code) && Number.isFinite(lr.at))) del('lastRoom');
+    // الأرقام القياسية
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith('lamma.best.')).forEach((k) => {
+        let v; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) { v = null; }
+        if (!Number.isFinite(v) || v < 0) localStorage.removeItem(k);
+      });
+    } catch (e) { /* */ }
+  };
+  L.sanitize();
+
+  /* ---------- تنقّل: الرجوع للرئيسية بدون ما يرجع زر المتصفح للشاشة المنتهية ---------- */
+  L.goHome = () => { location.replace('#/'); };
+  /* زر يتجاهل اللمسات اللي توصل مباشرة بعد ظهوره (لمسة مزدوجة من الشاشة اللي قبله) */
+  L.tapAfter = (ms, fn) => { const t0 = performance.now(); return (e) => { if (performance.now() - t0 < ms) return; fn(e); }; };
+
+  /* ---------- يُحَسّ كتطبيق: لا تكبير بالإصبعين ---------- */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
   /* ---------- الصوت (مولّد داخلي، بدون ملفات) ---------- */
   L.sound = (function () {
     let ctx = null;
@@ -169,15 +213,15 @@
   /* ---------- طبقات: نافذة، تنبيه، احتفال ---------- */
   const layer = () => document.getElementById('layer');
 
-  L.modal = function ({ title, body, actions = [{ label: 'تمام', primary: true }], dismissible = true }) {
-    const wrap = h('div', { class: 'modal-wrap', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || '' });
+  L.modal = function ({ title, body, actions = [{ label: 'تمام', primary: true }], dismissible = true, tag }) {
+    const wrap = h('div', { class: 'modal-wrap', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || '', 'data-invite': tag || null });
     const close = () => { wrap.classList.add('out'); setTimeout(() => wrap.remove(), 180); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape' && dismissible) close(); };
     const box = h('div', { class: 'modal' },
       title ? h('h2', { class: 'modal-title' }, title) : null,
       h('div', { class: 'modal-body' }, body),
       h('div', { class: 'modal-actions' }, actions.map((a) =>
-        h('button', { class: 'btn ' + (a.primary ? 'btn-primary' : 'btn-ghost'), onclick: () => { L.sound.click(); const keep = a.onClick && a.onClick() === false; if (!keep) close(); } }, a.label)))
+        h('button', { class: 'btn ' + (a.primary ? 'btn-primary' : 'btn-ghost'), onclick: () => { if (wrap.dataset.done) return; L.sound.click(); const keep = a.onClick && a.onClick() === false; if (!keep) { wrap.dataset.done = '1'; close(); } } }, a.label)))
     );
     wrap.append(box);
     if (dismissible) wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
@@ -297,7 +341,7 @@
       h('div', { class: 'pass-av', 'aria-hidden': 'true' }, player.avatar),
       h('p', { class: 'pass-line' }, line || 'سلّم الجوال لـ'),
       h('h2', { class: 'pass-name' }, player.name),
-      h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { L.sound.click(); onReady(); } }, btn)));
+      h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: L.tapAfter(600, () => { L.sound.click(); onReady(); }) }, btn)));
     const b = container.querySelector('button');
     if (b) b.focus({ preventScroll: true });
   };

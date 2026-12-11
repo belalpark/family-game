@@ -1,6 +1,6 @@
 /* لَمّة — يخلي الألعاب تشتغل بدون إنترنت (اللعب أونلاين يحتاج اتصال طبعًا) */
-const CACHE = 'lamma-v5';
-const V = '?v=5';
+const CACHE = 'lamma-v6';
+const V = '?v=6';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest',
   'css/style.css', 'css/games.css', 'css/online.css',
@@ -38,16 +38,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
-  );
+  /* باقي الملفات: من الشبكة أولًا، وإذا تأخرت ٣ ثواني أو ما فيه نت نرجع للكاش */
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const fromCache = () => caches.match(req).then((hit) => hit || null);
+    const timer = setTimeout(() => fromCache().then((hit) => { if (hit && !done) { done = true; resolve(hit); } }), 3000);
+    fetch(req).then((res) => {
+      if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      clearTimeout(timer);
+      if (!done) { done = true; resolve(res); }
+    }).catch(() => fromCache().then((hit) => { clearTimeout(timer); if (!done) { done = true; resolve(hit || Response.error()); } }));
+  }));
 });

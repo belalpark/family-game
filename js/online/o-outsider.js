@@ -118,11 +118,11 @@
         body = !v.inGame ? h('p', { class: 'empty' }, 'يصوّتون الحين…') : v.youVoted
           ? h('div', { class: 'big-msg' }, h('h2', {}, 'صوّتت ✓'), h('p', {}, `صوّت ${v.voted} من ${v.players.length}. ننتظر الباقين…`))
           : h('div', {}, h('h2', { class: 'step-title' }, 'مين برّا السالفة برأيك؟'),
-              h('div', { class: 'pick-list' }, v.players.filter((p) => p !== ctx.me).map((p) => h('button', { class: 'pick', type: 'button', onclick: () => { L.sound.click(); send({ t: 'vote', for: p }); } },
+              h('div', { class: 'pick-list' }, v.players.filter((p) => p !== ctx.me).map((p) => h('button', { class: 'pick', type: 'button', onclick: L.tapAfter(450, () => { L.sound.click(); send({ t: 'vote', for: p }); }) },
                 h('span', { class: 'pick-av' }, I(p).avatar), h('span', { class: 'pick-name' }, I(p).name)))));
       } else if (v.phase === 'guess') {
         body = v.isOut
-          ? h('div', {}, h('h2', { class: 'step-title' }, 'انتهى التصويت. وش كانت السالفة؟'), h('div', { class: 'guess-grid' }, v.opts.map((w) => h('button', { class: 'q-opt', type: 'button', onclick: () => send({ t: 'guess', w }) }, w))))
+          ? h('div', {}, h('h2', { class: 'step-title' }, 'انتهى التصويت. وش كانت السالفة؟'), h('div', { class: 'guess-grid' }, v.opts.map((w) => h('button', { class: 'q-opt', type: 'button', onclick: L.tapAfter(450, () => send({ t: 'guess', w })) }, w))))
           : h('div', { class: 'big-msg' }, h('h2', {}, 'انتهى التصويت'), h('p', {}, `ننتظر ${I(v.out).avatar} ${I(v.out).name} يخمّن السالفة…`));
       } else if (v.phase === 'result') {
         if (main$Sound(el, v.round)) { v.caught ? L.sound.good() : L.sound.bad(); if (v.gained[ctx.me] > 0) L.confetti(); }

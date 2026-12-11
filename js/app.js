@@ -46,6 +46,12 @@
         h('span', { class: 'g-stars' }, '⭐ ' + stars + ' نجمة')),
       h('a', { class: 'chip-btn', href: '#/me' }, 'تعديل'));
     const live = L.liveCard();
+    const lr = L.store.get('lastRoom', null);
+    const resume = lr && Date.now() - lr.at < 3 * 3600 * 1000
+      ? h('div', { class: 'resume' }, h('span', { 'aria-hidden': 'true' }, '🎮'), h('span', { class: 'rs-t' }, 'كنت في غرفة ', h('bdi', { dir: 'ltr' }, lr.code)),
+          h('a', { class: 'btn btn-primary', href: '#/room/' + lr.code }, 'ارجع لها'),
+          h('button', { class: 'icon-btn ghost', type: 'button', 'aria-label': 'إخفاء', onclick: (e) => { L.store.set('lastRoom', null); e.currentTarget.parentNode.remove(); } }, '✕'))
+      : null;
     const nav = h('nav', { class: 'sec-nav', 'aria-label': 'أقسام الألعاب' }, GROUPS.map((g) => h('a', { class: 'sec-chip', href: '#sec-' + g.id, 'data-group': g.id, onclick: (e) => {
       e.preventDefault(); const t = document.getElementById('sec-' + g.id); if (t) t.scrollIntoView({ behavior: L.reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     } }, h('span', { 'aria-hidden': 'true' }, g.icon), g.title.replace('العبوا ', '').replace('تحدّى ', ''))));
@@ -75,6 +81,7 @@
         h('div', { class: 'hero-top' }, h('h1', { class: 'brand' }, 'لَمّة'), soundBtn()),
         h('p', { class: 'tagline' }, 'ألعاب للعائلة كلها: على جوال واحد، أو كل واحد من جواله.')),
       greet,
+      resume,
       live,
       nav,
       sections,
@@ -110,7 +117,7 @@
     const body = h('div', { class: 'game-body' });
     app.replaceChildren(h('main', { class: 'screen' },
       h('header', { class: 'bar' },
-        h('a', { class: 'icon-btn', href: '#/', 'aria-label': 'رجوع' }, '→'),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'رجوع', onclick: L.goHome }, '→'),
         h('h1', { class: 'bar-title' }, 'العائلة'),
         h('span', { class: 'icon-btn ghost', 'aria-hidden': 'true' })),
       body));
@@ -127,7 +134,7 @@
     } }, '؟');
     app.replaceChildren(h('main', { class: 'screen game-screen', 'data-group': g.group, 'data-game': g.id },
       h('header', { class: 'bar' },
-        h('a', { class: 'icon-btn', href: '#/', 'aria-label': 'رجوع للقائمة' }, '→'),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'رجوع للقائمة', onclick: L.goHome }, '→'),
         h('h1', { class: 'bar-title' }, h('span', { 'aria-hidden': 'true' }, g.icon + ' '), g.title),
         h('div', { class: 'bar-actions' }, rulesBtn, soundBtn())),
       body));
@@ -163,6 +170,13 @@
   }
 
   window.addEventListener('hashchange', route);
+  /* نافذتين مفتوحتين: خذ اللي حفظته الثانية بدل الكتابة فوقه */
+  window.addEventListener('storage', (e) => {
+    if (!e.key || !e.key.startsWith('lamma.')) return;
+    if (e.key === 'lamma.family' || e.key === 'lamma.me') L.live.restart();
+    const hsh = location.hash.replace(/^#/, '') || '/';
+    if (['lamma.players', 'lamma.me', 'lamma.family'].includes(e.key) && (hsh === '/' || hsh === '/family')) route();
+  });
   document.addEventListener('pointerdown', () => L.sound.unlock(), { once: true });
   route();
   if (L.me()) L.live.start();

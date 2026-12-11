@@ -50,7 +50,7 @@
                   : h('div', {}, h('p', {}, 'السالفة هي'), h('h2', { class: 'secret-word' }, word), h('p', { class: 'muted-dark' }, 'النوع: ' + cat.name)));
           const card = h('button', { class: 'secret', type: 'button', 'aria-label': 'اضغط لتشوف دورك' },
             h('div', { class: 'secret-front' }, h('span', { class: 'secret-ic' }, '🤫'), h('b', {}, 'اضغط لتشوف دورك'), h('small', {}, 'تأكد ما أحد يطالع الشاشة')), back);
-          const done = h('button', { class: 'btn btn-primary btn-block', type: 'button', hidden: true, onclick: () => reveal(i + 1) },
+          const done = h('button', { class: 'btn btn-primary btn-block', type: 'button', hidden: true, onclick: L.tapAfter(500, () => reveal(i + 1)) },
             i + 1 < players.length ? 'خبّيتها، سلّم للي بعدي' : 'خبّيتها، نبدأ الأسئلة');
           card.addEventListener('click', () => { if (!card.classList.contains('flip')) { card.classList.add('flip'); L.sound.card(); done.hidden = false; } });
           body.replaceChildren(h('div', { class: 'secret-wrap' }, h('p', { class: 'center muted' }, p.avatar + ' ' + p.name), card, done));
@@ -71,7 +71,7 @@
               h('div', { class: 'ask-p' }, h('span', {}, b.avatar), h('b', {}, b.name))),
             h('p', { class: 'center muted' }, 'سؤال عن السالفة بدون ما تقول الكلمة. مثال: «وين تلقاها؟» أو «تحبها؟»'),
             k + 1 < pairs.length
-              ? h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => { k++; L.sound.click(); show(); } }, 'السؤال اللي بعده')
+              ? h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: L.tapAfter(350, () => { k++; L.sound.click(); show(); }) }, 'السؤال اللي بعده')
               : h('div', { class: 'btn-row' },
                   h('button', { class: 'btn btn-primary', type: 'button', onclick: () => vote(0) }, 'يلا نصوّت'),
                   h('button', { class: 'btn', type: 'button', onclick: () => { k = 0; L.sound.click(); show(); } }, 'جولة أسئلة ثانية'))));
@@ -86,7 +86,7 @@
           body.replaceChildren(h('div', {},
             h('h2', { class: 'step-title' }, p.name + '، مين برّا السالفة برأيك؟'),
             h('div', { class: 'pick-list' }, players.filter((x) => x.id !== p.id).map((x) =>
-              h('button', { class: 'pick', type: 'button', onclick: () => { votes[p.id] = x.id; L.sound.click(); vote(i + 1); } },
+              h('button', { class: 'pick', type: 'button', onclick: L.tapAfter(450, () => { votes[p.id] = x.id; L.sound.click(); vote(i + 1); }) },
                 h('span', { class: 'pick-av' }, x.avatar), h('span', { class: 'pick-name' }, x.name))))));
         }, 'أنا ' + p.name);
       }
@@ -118,11 +118,11 @@
           const opts = L.shuffle([word, ...L.shuffle(cat.words.filter((w) => w !== word)).slice(0, 7)]);
           body.replaceChildren(h('div', {},
             h('h2', { class: 'step-title' }, 'وش كانت السالفة؟'),
-            h('div', { class: 'guess-grid' }, opts.map((w) => h('button', { class: 'q-opt', type: 'button', onclick: () => {
+            h('div', { class: 'guess-grid' }, opts.map((w) => h('button', { class: 'q-opt', type: 'button', onclick: L.tapAfter(450, () => {
               const ok = w === word;
               if (ok) { gained[outsider.id] += 2; L.sound.win(); L.confetti(); } else L.sound.bad();
               roundEnd(gained, ok);
-            } }, w)))));
+            }) }, w)))));
         }, 'أنا ' + outsider.name);
       }
 

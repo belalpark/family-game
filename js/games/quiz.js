@@ -75,10 +75,11 @@
         let left = limit, answered = false;
         const bar = limit ? h('div', { class: 'qtimer', role: 'timer', 'aria-label': 'الوقت' }, h('i')) : null;
         const fb = h('p', { class: 'q-fb', role: 'status' });
-        const nextBtn = h('button', { class: 'btn btn-primary btn-block q-next', type: 'button', hidden: true, onclick: () => { turn++; nextTurn(); } },
+        let moved = false;
+        const nextBtn = h('button', { class: 'btn btn-primary btn-block q-next', type: 'button', hidden: true, onclick: () => { if (moved) return; moved = true; turn++; nextTurn(); } },
           turn + 1 >= total ? 'شوف النتيجة' : 'التالي');
         const grid = h('div', { class: 'q-opts' + (p.age === 'small' ? ' q-small' : '') }, opts.map((o) =>
-          h('button', { type: 'button', class: 'q-opt', onclick: (e) => choose(o, e.currentTarget) }, o)));
+          h('button', { type: 'button', class: 'q-opt', onclick: L.tapAfter(450, (e) => choose(o, e.currentTarget)) }, o)));
 
         function choose(o, btn) {
           if (answered) return;

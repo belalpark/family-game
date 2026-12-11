@@ -48,6 +48,7 @@
       }
       if (v.phase === 'race' && v.inGame && st.race === v.raceId && st.boardEl) {
         st.boardEl.replaceChildren(board());
+        if (st.hostEl) st.hostEl.replaceChildren(L.online.hostBar(ctx) || '');
         return;
       }
       ['tick', 'tick2'].forEach((k) => { if (st[k]) { clearInterval(st[k]); st[k] = null; } });
@@ -93,7 +94,8 @@
           L.podium(v.players.map((p) => ({ player: I(p), score: v.scores[p] || 0 })), { unit: 'صح' }),
           h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => send({ t: 'again' }) }, 'سباق ثاني'));
       }
-      el.replaceChildren(h('div', { class: 'o-game' }, body, L.online.hostBar(ctx)));
+      st.hostEl = h('div', {}, L.online.hostBar(ctx) || '');
+      el.replaceChildren(h('div', { class: 'o-game' }, body, st.hostEl));
     }
   });
 })();

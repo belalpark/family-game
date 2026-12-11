@@ -39,14 +39,17 @@
       onclick: (ev) => { age = k; L.sound.click(); L.$$('.ob-age', ages).forEach((x) => { x.classList.toggle('on', x === ev.currentTarget); x.setAttribute('aria-checked', String(x === ev.currentTarget)); }); }
     }, h('span', { class: 'oa-e' }, e), h('b', {}, t), h('small', {}, r))));
     const big = h('div', { class: 'ob-big', 'aria-hidden': 'true' }, avatar);
+    let busy = false;
     const go = () => {
       const name = nameIn.value.trim();
+      if (busy) return;
       if (!name) { err.textContent = 'اكتب اسمك أول ✍️'; nameIn.focus(); return; }
       if (!age) { err.textContent = 'اختر عمرك عشان تجيك أسئلة تناسبك'; return; }
       const fam = L.players();
       let pl = old && old.fid ? fam.find((p) => p.id === old.fid) : fam.find((p) => p.name === name);
       if (pl) { pl.name = name; pl.avatar = avatar; pl.age = age; L.savePlayers(fam); }
       else pl = L.addPlayer(name, avatar, age);
+      busy = true;
       L.store.set('me', { name, avatar, age, fid: pl.id });
       L.sound.win();
       if (!old) L.confetti();
@@ -56,7 +59,7 @@
     nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     app.replaceChildren(h('main', { class: 'screen onboard' },
       h('div', { class: 'sadu', 'aria-hidden': 'true' }),
-      opts.back ? h('header', { class: 'ob-top' }, h('a', { class: 'icon-btn', href: '#/', 'aria-label': 'رجوع' }, '→')) : null,
+      opts.back ? h('header', { class: 'ob-top' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'رجوع', onclick: L.goHome }, '→')) : null,
       h('div', { class: 'ob-hero' }, big, h('h1', { class: 'ob-title' }, old ? 'عدّل اسمك' : 'أهلًا فيك في لَمّة!'), h('p', { class: 'ob-sub' }, 'اكتب اسمك عشان يشوفك أهلك في قائمة الأونلاين ويلعبون معك.')),
       opts.joined ? h('p', { class: 'ob-joined' }, '👨‍👩‍👧 دخلت عائلة رمزها ' + opts.joined) : null,
       h('label', { class: 'ob-q' }, '١. وش اسمك؟'), nameIn,
@@ -95,9 +98,10 @@
     function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
     function invited(from, d) {
       const p = roster.find((x) => x.pid === from) || { name: d.name || 'واحد من العائلة', avatar: d.avatar || '🙂' };
-      if (location.hash === '#/room/' + d.room) return;
+      if (location.hash === '#/room/' + d.room || L.$('.modal-wrap[data-invite="' + d.room + '"]')) return;
       L.sound.win();
       L.modal({
+        tag: d.room,
         title: `${p.avatar} ${p.name} يدعوك تلعب معه!`,
         body: h('p', {}, d.game ? `اللعبة: ${d.game}` : 'في غرفة جاهزة، ادخل وانتظر اختيار اللعبة.'),
         actions: [{ label: 'يلا ادخل 🎮', primary: true, onClick: () => { location.hash = '#/room/' + d.room; } }, { label: 'بعدين' }]

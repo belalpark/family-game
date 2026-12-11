@@ -79,7 +79,7 @@
   function onlineHome(app) {
     const body = h('div', { class: 'game-body' });
     app.replaceChildren(h('main', { class: 'screen', 'data-group': 'ai' },
-      h('header', { class: 'bar' }, h('a', { class: 'icon-btn', href: '#/', 'aria-label': 'رجوع' }, '→'), h('h1', { class: 'bar-title' }, '🌐 العب أونلاين'), h('span', { class: 'icon-btn ghost' })),
+      h('header', { class: 'bar' }, h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'رجوع', onclick: L.goHome }, '→'), h('h1', { class: 'bar-title' }, '🌐 العب أونلاين'), h('span', { class: 'icon-btn ghost' })),
       body));
     function draw() {
       const me = L.me();
@@ -127,6 +127,9 @@
     let invitedSet = new Set();
     const isHost = () => hostPid === myPid;
     L.live.setStatus('يلعب في غرفة');
+    L.store.set('lastRoom', { code, at: Date.now() });
+    const openedAt = Date.now();
+    const slowT = setTimeout(() => render(), 8200);
     const unLive = L.live.on(() => { if (main.dataset.k === 'lobby') lobby(); });
 
     head.append(
@@ -143,7 +146,7 @@
 
     function leave() {
       L.modal({ title: 'تطلع من الغرفة؟', body: isHost() && G.g ? 'أنت المضيف. إذا طلعت ينتقل التحكم لأقدم لاعب ويكمل اللعب.' : 'تقدر ترجع لها بنفس الرابط.', actions: [
-        { label: 'اطلع', primary: true, onClick: () => { location.hash = '#/online'; } },
+        { label: 'اطلع', primary: true, onClick: () => { L.store.set('lastRoom', null); location.replace('#/'); } },
         { label: 'ابقَ' }] });
     }
 
@@ -179,7 +182,7 @@
     function hostAct(from, a) {
       if (a && a.sys === 'start') {
         const game = L.online.games[a.g];
-        if (!game) return;
+        if (!game || G.g) return;
         const list = players.slice(0, game.max);
         if (list.length < game.min) { if (from === myPid) L.toast(`هذي اللعبة تحتاج ${game.min} لاعبين على الأقل`); return; }
         api.clear();
@@ -287,7 +290,7 @@
             (g.options || []).map((o) => h('div', {}, h('label', { class: 'lbl' }, o.label),
               h('div', { class: 'seg', style: { gridTemplateColumns: `repeat(${Math.min(o.choices.length, 4)}, 1fr)` } }, o.choices.map(([v, lab]) =>
                 h('button', { type: 'button', class: 'seg-opt' + (pickOpts[o.key] === v ? ' on' : ''), onclick: () => { pickOpts[o.key] = v; render(); } }, h('b', {}, lab)))))),
-            h('button', { class: 'btn btn-primary btn-block btn-lg', type: 'button', disabled: players.length < g.min ? true : null, onclick: () => send({ sys: 'start', g: pickGame, opts: pickOpts }) }, 'ابدأ ' + g.title)));
+            h('button', { class: 'btn btn-primary btn-block btn-lg', type: 'button', disabled: players.length < g.min ? true : null, onclick: (e) => { if (e.currentTarget.dataset.sent) return; e.currentTarget.dataset.sent = '1'; e.currentTarget.disabled = true; send({ sys: 'start', g: pickGame, opts: pickOpts }); } }, 'ابدأ ' + g.title)));
         }
       } else {
         parts.push(h('p', { class: 'wait-host' }, `ننتظر ${hostP ? hostP.avatar + ' ' + hostP.name : 'المضيف'} يختار اللعبة…`));
@@ -307,7 +310,18 @@
       const banner = netState === 'online' ? null : h('p', { class: 'net-banner' }, netState === 'offline' ? 'انقطع الاتصال… نحاول نرجع تلقائيًا' : 'جاري الاتصال…');
       const old = L.$('.net-banner', app); if (old) old.remove();
       if (banner) strip.after(banner);
-      if (!lastView) { if (!main.childElementCount) main.replaceChildren(h('p', { class: 'empty' }, 'جاري الدخول للغرفة…')); return; }
+      if (!lastView) {
+        if (Date.now() - openedAt > 8000 && netState !== 'online') {
+          main.dataset.k = 'fail';
+          main.replaceChildren(h('div', { class: 'big-msg' },
+            h('h2', {}, 'ما قدرنا ندخل الغرفة 😕'),
+            h('p', {}, 'تأكد إن الإنترنت شغّال. الألعاب على جوال واحد تشتغل بدون إنترنت.'),
+            h('div', { class: 'btn-row', style: { marginTop: '18px' } },
+              h('button', { class: 'btn btn-primary', type: 'button', onclick: () => location.reload() }, 'حاول مرة ثانية'),
+              h('button', { class: 'btn', type: 'button', onclick: L.goHome }, 'ارجع للرئيسية'))));
+        } else if (!main.childElementCount || main.dataset.k === 'fail') { main.dataset.k = ''; main.replaceChildren(h('p', { class: 'empty' }, 'جاري الدخول للغرفة…')); }
+        return;
+      }
       if (!lastView.g) return lobby();
       const game = L.online.games[lastView.g];
       if (!game) return;
@@ -317,7 +331,7 @@
     }
     render();
 
-    return () => { api.clear(); stopLocal(); unLive(); L.live.setStatus('متاح'); net && net.close(); };
+    return () => { api.clear(); stopLocal(); unLive(); clearTimeout(slowT); L.live.setStatus('متاح'); net && net.close(); };
   }
 
   L.onlineRoute = function (app, hash) {

@@ -82,7 +82,7 @@
             h('h2', { class: 'q-text' + (expr ? ' q-expr' : small ? ' q-text-small' : ''), dir: expr ? 'ltr' : null }, v.q.text),
             h('div', { class: 'q-opts' + (small ? ' q-small' : '') }, v.q.opts.map((o, i) => h('button', {
               type: 'button', class: 'q-opt' + (v.mine && v.mine.c === i ? ' picked' : ''), disabled: v.mine ? true : null,
-              onclick: () => { L.sound.click(); send({ t: 'ans', c: i, r: v.round }); }
+              onclick: L.tapAfter(450, () => { L.sound.click(); send({ t: 'ans', c: i, r: v.round }); })
             }, o))),
             v.mine ? h('p', { class: 'q-fb' }, 'تم! ننتظر الباقين…') : null);
         }
@@ -104,9 +104,9 @@
         const top = Math.max(...rows.map((r) => r.score));
         const winners = rows.filter((r) => r.score === top);
         body = h('div', {}, h('div', { class: 'big-msg' }, h('h2', {}, winners.length > 1 ? 'تعادل!' : 'الفائز: ' + winners[0].player.name)), L.podium(rows),
-          ctx.host ? h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: ctx.endGame }, 'ارجع للغرفة') : null);
+          ctx.host ? null : h('p', { class: 'muted center' }, 'المضيف يرجّعكم للغرفة ويختار اللعبة الجاية'));
       }
-      el.replaceChildren(h('div', { class: 'o-game' }, head, body, v.phase !== 'end' ? L.online.hostBar(ctx) : null));
+      el.replaceChildren(h('div', { class: 'o-game' }, head, body, L.online.hostBar(ctx)));
     }
   });
 })();
